@@ -122,19 +122,25 @@ const SUBOK=/^[a-z0-9][a-z0-9-]*$/i;
 async function cfRefresh(env,old){
   const [sc,sd]=await Promise.all([cfGet(env,'/workers/scripts'),cfGet(env,'/workers/subdomain').catch(()=>null)]);
   const names=(Array.isArray(sc)?sc:[]).map(x=>x&&x.id).filter(n=>typeof n==='string'&&NM.test(n)).sort();
-  const sub=String(env.CF_SUBDOMAIN||(sd&&sd.subdomain)||old.sub||'');
+  const sub=String((sd&&sd.subdomain)||env.CF_SUBDOMAIN||old.sub||'');
   const c={at:Date.now(),sub:SUBOK.test(sub)?sub:'',names};
   if(c.sub!==old.sub||c.names.join()!==old.names.join())await env.LINKS.put('cfl',JSON.stringify(c));
   return c;
 }
+let SUBMEMO={v:'',t:0};
+/* Alt alan adı: önce API (değişirse eski önbellek kullanılmasın), 10 dk bellekte; API yoksa KV 'cfl', sonra CF_SUBDOMAIN */
 async function getSub(env){
-  if(env.CF_SUBDOMAIN&&SUBOK.test(env.CF_SUBDOMAIN))return String(env.CF_SUBDOMAIN);
+  if(SUBMEMO.v&&Date.now()-SUBMEMO.t<600000)return SUBMEMO.v;
   const c=await cfCache(env);
-  if(c.sub)return c.sub;
   try{
     const sd=await cfGet(env,'/workers/subdomain');
-    if(sd&&SUBOK.test(sd.subdomain||'')){c.sub=sd.subdomain;await env.LINKS.put('cfl',JSON.stringify(c));return c.sub}
+    if(sd&&SUBOK.test(sd.subdomain||'')){
+      if(c.sub!==sd.subdomain){c.sub=sd.subdomain;await env.LINKS.put('cfl',JSON.stringify(c))}
+      SUBMEMO={v:c.sub,t:Date.now()};return c.sub;
+    }
   }catch(e){}
+  if(c.sub)return c.sub;
+  if(env.CF_SUBDOMAIN&&SUBOK.test(env.CF_SUBDOMAIN))return String(env.CF_SUBDOMAIN);
   return '';
 }
 const toApp=(e,sub,secs)=>({id:e.id,sec:secId(secs,e.sec),name:e.name||e.w,
