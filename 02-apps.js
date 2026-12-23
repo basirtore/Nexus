@@ -45,6 +45,7 @@ function appCard(a){
   +  '<img class="app-ic" src="'+esc(localIcon(a))+'" alt="" width="48" height="48" data-ic="'+esc(a.id)+'">'
   +  '<div class="app-bd">'
   +    '<h3 class="app-nm"><a class="app-open" href="'+esc(a.url)+'" target="_blank" rel="noopener" data-act="open">'+esc(a.name)+'</a>'+badge+'</h3>'
+  +    (a.video?'<button class="vid-btn" type="button" data-act="video" data-src="'+esc(a.video)+'" data-name="'+esc(a.name)+'">'+svg('<path d="M8 5.5v13l10.5-6.5z"/>',13)+T('Tanıtım')+'</button>':'')
   +    '<p class="app-ds">'+esc(T(a.desc))+'</p>'
   +  '</div>'
   +  '<div class="app-ac">'+add+'<span class="app-cta">'+T('Aç')+'</span>'+'</div>'

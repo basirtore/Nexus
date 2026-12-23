@@ -1,6 +1,6 @@
-const VER='v1.0.38';
+const VER='v1.0.39';
 const CACHE='nexus-'+VER;
-const CORE=['style.css','apps.js','switcher.js','i18n.js','01-core.js','02-apps.js','03-install.js','04-boot.js','geri.js','fx.js','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/apple-touch-icon.png','icons/favicon-64.png','favicon.ico','icons/apps/life.png','icons/apps/health.png','icons/apps/jurnalist.png','icons/apps/edgeflow.png','icons/apps/vitaflow.png'];
+const CORE=['style.css','apps.js','switcher.js','i18n.js','01-core.js','02-apps.js','03-install.js','04-boot.js','geri.js','video.js','fx.js','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/apple-touch-icon.png','icons/favicon-64.png','favicon.ico','icons/apps/life.png','icons/apps/health.png','icons/apps/jurnalist.png','icons/apps/edgeflow.png','icons/apps/vitaflow.png'];
 
 /* Sayfa çalışan sürümü sorabilsin (panel alt bilgisinde gösterilir) */
 self.addEventListener('message',function(e){
@@ -28,7 +28,7 @@ self.addEventListener('fetch',function(e){
   if(r.method!=='GET')return;
   const u=new URL(r.url);
   if(u.origin!==location.origin)return;
-  if(/^\/(panel|api|g)(\/|$)/.test(u.pathname)||u.pathname==='/'||u.pathname==='/index.html')return;   /* panel, api, davet linki: önbelleğe/SW'ye girmez */
+  if(/^\/(panel|api|g|v)(\/|$)/.test(u.pathname)||u.pathname==='/'||u.pathname==='/index.html')return;   /* panel, api, davet linki: önbelleğe/SW'ye girmez */
   e.respondWith(
     caches.match(r,{ignoreSearch:true}).then(function(hit){
       if(hit)return hit;

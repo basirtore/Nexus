@@ -207,6 +207,7 @@ async function codes(env){
 
 async function api(req,env,u,p){
   const m=req.method;
+  if(p==='/api/video'||p.startsWith('/api/video/'))return videoApi(req,env,p);
   if(p==='/api/links'&&m==='GET'){
     const cs=await codes(env);
     const rows=await Promise.all(cs.map(async c=>{
@@ -243,7 +244,7 @@ async function api(req,env,u,p){
   }
   if(p==='/api/apps'&&m==='GET'){
     const [all,ids,cfg]=await Promise.all([appList(env),pubIds(env),cfgGet(env)]);
-    return J({apps:all.map(a=>({...a,pub:ids.includes(a.id)})),secs:secsOf(cfg)});
+    return J({apps:await withVideo(env,all.map(a=>({...a,pub:ids.includes(a.id)})),null),secs:secsOf(cfg)});
   }
   if(p==='/api/workers'&&m==='GET'){
     const cfg=await cfgGet(env),old=await cfCache(env);
@@ -254,7 +255,7 @@ async function api(req,env,u,p){
     const by={};cfg.a.forEach(e=>{by[e.w]=e});
     const items=[...new Set([...c.names,...cfg.a.map(e=>e.w)])].map(w=>{
       const e=by[w];
-      return {w,show:!!(e&&e.show),name:e&&e.name||'',desc:e&&e.desc||'',sec:secId(secs,e&&e.sec),badge:e&&e.badge||'',
+      return {w,id:e&&e.id||'',show:!!(e&&e.show),name:e&&e.name||'',desc:e&&e.desc||'',sec:secId(secs,e&&e.sec),badge:e&&e.badge||'',
         pub:!!(e&&ids.includes(e.id)),isNew:!e&&!seen.includes(w),miss:!err&&!c.names.includes(w),self:w===self,
         url:c.sub&&c.names.includes(w)?'https://'+w+'.'+c.sub+'.workers.dev/':'',icon:e&&e.icon||'icons/icon-192.png'};
     }).sort((a,b)=>(b.isNew-a.isNew)||(b.show-a.show)||a.w.localeCompare(b.w));
@@ -292,6 +293,7 @@ async function api(req,env,u,p){
         const rm=cfg.a.filter(e=>gone.includes(e.w)).map(e=>e.id);
         deleted=cfg.a.length;
         cfg.a=cfg.a.filter(e=>!gone.includes(e.w));
+        if(env.VIDEOS&&rm.length)await env.VIDEOS.delete(rm.map(id=>id+'.mp4'));
         deleted-=cfg.a.length;
         cfg.seen=(cfg.seen||[]).filter(w=>!gone.includes(w));
         if(rm.length){
@@ -338,7 +340,7 @@ async function publicApi(env,u){
   const ids=await pubIds(env);
   const all=await appFull(env,u.origin);
   const apps=all.filter(a=>ids.includes(a.id)).map(a=>({...a,public:true}));
-  return J({apps,secs:usedSecs(secsOf(await cfgGet(env)),apps)});
+  return J({apps:await withVideo(env,apps,null),secs:usedSecs(secsOf(await cfgGet(env)),apps)});
 }
 const bad=en=>page('Link geçersiz',{ic:ICO.broken,h:'Link geçersiz',p:'Bu link artık çalışmıyor. Gönderen kişiden yenisini isteyebilirsin.',
   why:[[ICO.clock,'Süresi dolmuş olabilir'],[ICO.star,'Tek kullanımlıktı ve açıldı'],[ICO.ban,'Gönderen iptal etmiş olabilir']],btn:['/','Nexus\'a git']},410,en);
@@ -365,7 +367,7 @@ async function guestApi(env,u,p,ctx){
   else{L.hits=hits;L.last=Date.now();ctx.waitUntil(env.LINKS.put('l:'+code,JSON.stringify(L),ttl(L)))}
   const apk={};
   for(const a of apps)if(APK[a.id])apk[a.id]='/apk/'+a.id+'?t='+await mkTok(env,a.id);
-  return J({apk,secs:usedSecs(secsOf(await cfgGet(env)),apps),apps:apps.map(a=>({...a,public:true})),note:L.note||'',exp:L.exp||0,once:mx===1,max:mx,left:mx?Math.max(mx-hits,0):0});
+  return J({apk,secs:usedSecs(secsOf(await cfgGet(env)),apps),apps:await withVideo(env,apps.map(a=>({...a,public:true})),await pubIds(env)),note:L.note||'',exp:L.exp||0,once:mx===1,max:mx,left:mx?Math.max(mx-hits,0):0});
 }
 
 /* ---- APK indirme (yalnız davetliler): APK özel bir repoda durur, Worker kısa ömürlü imzalı biletle kontrol edip akıtır.
@@ -376,7 +378,7 @@ async function hmac(env,s){
   const k=await crypto.subtle.importKey('raw',enc.encode('apk|'+env.ADMIN_KEY),{name:'HMAC',hash:'SHA-256'},false,['sign']);
   return [...new Uint8Array(await crypto.subtle.sign('HMAC',k,enc.encode(s)))].map(x=>x.toString(16).padStart(2,'0')).join('');
 }
-async function mkTok(env,id){const exp=Date.now()+2*36e5;return exp.toString(36)+'.'+await hmac(env,id+'.'+exp)}
+async function mkTok(env,id,ms){const exp=Date.now()+(ms||2*36e5);return exp.toString(36)+'.'+await hmac(env,id+'.'+exp)}
 async function okTok(env,id,t){
   const [e,sig]=String(t||'').split('.'),exp=parseInt(e,36);
   if(!exp||exp<Date.now()||!sig)return false;
@@ -404,6 +406,58 @@ async function apkDl(env,u,p,en){
   return new Response(r.body,{headers:h});
 }
 
+/* ---- Tanıtım videoları: R2 (bağlantı VIDEOS, bucket nexus-tanitim), anahtar <id>.mp4. Kaynak R2'nin kendi listesi.
+   Herkese açık uygulamanın videosu serbest; diğerleri yalnız yöneticiye ya da davetliye verilen imzalı adresle. */
+const VMAX=95*1048576,VQUOTA=10e9;
+async function vidList(env){
+  if(!env.VIDEOS)return {};
+  try{const l=await env.VIDEOS.list({limit:1000});return Object.fromEntries(l.objects.filter(o=>o.key.endsWith('.mp4')).map(o=>[o.key.slice(0,-4),{size:o.size,v:+o.uploaded}]))}
+  catch(e){return {}}   /* depo okunamazsa uygulama listesi yine çalışsın */
+}
+/* pub = imzasız adres verilecek id'ler; null = hepsi (yönetici) */
+async function withVideo(env,apps,pub){
+  const m=await vidList(env);
+  return Promise.all(apps.map(async a=>m[a.id]?{...a,video:'/v/'+a.id+'?v='+m[a.id].v+(!pub||pub.includes(a.id)?'':'&t='+await mkTok(env,'v.'+a.id,12*36e5))}:a));
+}
+async function video(req,env,u,id){
+  if(!env.VIDEOS)return J({e:'yok'},404);
+  if(!(await okTok(env,'v.'+id,u.searchParams.get('t'))||(await pubIds(env)).includes(id)||await isAdmin(req,env)))return J({e:'yetkisiz'},403);
+  const head=await env.VIDEOS.head(id+'.mp4');
+  if(!head)return J({e:'yok'},404);
+  const size=head.size,h={'content-type':'video/mp4','accept-ranges':'bytes',etag:head.httpEtag,'cache-control':'private, max-age=3600','x-robots-tag':'noindex','referrer-policy':'no-referrer'};
+  const m=(req.headers.get('range')||'').match(/^bytes=(\d*)-(\d*)$/);
+  let s=0,e=size-1,st=200;
+  if(m&&(m[1]||m[2])){
+    if(m[1]){s=+m[1];if(m[2])e=Math.min(+m[2],size-1)}else s=Math.max(size-+m[2],0);
+    if(s>e||s>=size)return new Response(null,{status:416,headers:{...h,'content-range':'bytes */'+size}});
+    st=206;h['content-range']='bytes '+s+'-'+e+'/'+size;
+  }
+  h['content-length']=String(e-s+1);
+  if(req.method==='HEAD')return new Response(null,{status:st,headers:h});
+  const o=await env.VIDEOS.get(id+'.mp4',st===206?{range:{offset:s,length:e-s+1}}:undefined);
+  return o?new Response(o.body,{status:st,headers:h}):J({e:'yok'},404);
+}
+async function videoApi(req,env,p){
+  if(!env.VIDEOS)return J({e:'Video deposu bağlı değil'},503);
+  if(p==='/api/video'&&req.method==='GET'){
+    const m=await vidList(env);
+    return J({videos:m,used:Object.values(m).reduce((n,x)=>n+x.size,0),quota:VQUOTA,max:VMAX});
+  }
+  const id=p.slice(11);
+  if(!(await cfgGet(env)).a.some(e=>e.id===id))return J({e:'Uygulama bulunamadı'},404);
+  if(req.method==='DELETE'){await env.VIDEOS.delete(id+'.mp4');return J({ok:1})}
+  if(req.method!=='PUT')return J({e:'yok'},404);
+  const len=+req.headers.get('content-length')||0;
+  if(req.headers.get('content-type')!=='video/mp4')return J({e:'Yalnız MP4 yüklenebilir'},415);
+  if(!len)return J({e:'Dosya boş'},400);
+  if(len>VMAX)return J({e:'Dosya 95 MB sınırını aşıyor'},413);
+  const m=await vidList(env);
+  if(Object.entries(m).reduce((n,[k,x])=>n+(k===id?0:x.size),len)>VQUOTA)return J({e:'10 GB alan doluyor, önce video sil'},413);
+  try{await env.VIDEOS.put(id+'.mp4',req.body,{httpMetadata:{contentType:'video/mp4'}})}
+  catch(e){return J({e:'Video yüklenemedi'},502)}
+  return J({ok:1});
+}
+
 async function route(req,env,ctx){
     const u=new URL(req.url),p=u.pathname;
     if(p==='/api/login'&&req.method==='POST')return login(req,env);
@@ -415,6 +469,7 @@ async function route(req,env,ctx){
       return api(req,env,u,p);
     }
     if(p.startsWith('/apk/')&&req.method==='GET')return apkDl(env,u,p,isEn(req));
+    if(p.startsWith('/v/')&&(req.method==='GET'||req.method==='HEAD'))return video(req,env,u,p.slice(3));
     if(p.startsWith('/g/'))return guest(env,u,p,isEn(req));
     /* Ana sayfa herkese açık (liste /api/public'ten); yönetici girişi gizli: alt yazıya 5 dokunuş → /panel/login */
     if(p==='/index.html'||p==='/index')return Response.redirect(u.origin+'/',302);

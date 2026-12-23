@@ -1375,3 +1375,20 @@ body.pnl .sw:checked::after{background:#fff}
 .cf.bad .cf-yes{background:var(--danger);color:var(--bg);box-shadow:none}
 @media (prefers-reduced-motion:reduce){.cf,.cf-bg,.cf-p{transition:none}}
 
+
+/* ---------- Tanıtım videosu: kart düğmesi, oynatıcı, panel satırı ---------- */
+.vid-btn{position:relative;z-index:2;display:inline-flex;align-items:center;gap:5px;margin:6px 0 2px;min-height:32px;padding:5px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface-2);color:var(--accent);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.app-bd:has(.vid-btn){display:flex;flex-direction:column;align-items:flex-start}
+.app-bd:has(.vid-btn) .vid-btn{order:1}
+.app-bd:has(.vid-btn) .g-tag{order:2}
+.vp{position:fixed;inset:0;z-index:75;display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top,0px) 12px env(safe-area-inset-bottom,0px)}
+.vp-bg{position:absolute;inset:0;background:var(--bg);opacity:.94}
+.vp-box{position:relative;width:min(100%,calc((100dvh - 110px) * 9 / 16));display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.vp-x{background:var(--surface-2);border:1px solid var(--line)}
+.vp video{display:block;width:100%;aspect-ratio:9/16;object-fit:contain;background:var(--surface);border:1px solid var(--line);border-radius:18px}
+.wk-card{flex-wrap:wrap}
+.wk-vid{flex:0 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+.wk-vid>span{flex:1;min-width:120px}
+.wk-vid .btn{width:auto;min-height:40px;padding:8px 14px;font-size:14px}
+.wk-vid progress{flex:1;height:10px;accent-color:var(--accent)}
+.vid-use{margin:10px 4px 0;color:var(--mute);font-size:14px}

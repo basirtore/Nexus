@@ -153,6 +153,7 @@
     +(it.desc?'<div class="wk-ds">'+esc(T(it.desc))+'</div>':'')+'</div>'
     +'<button class="ib wk-ed" type="button" data-wk-edit="'+w+'" aria-label="'+T('{w} düzenle',{w:w})+'">'+svg(IC_EDIT,20)+'</button>'
     +'<input class="sw" type="checkbox" data-f="show"'+(it.show?' checked':'')+' aria-label="'+T('{w} Nexus\'ta görünsün',{w:w})+'">'
+    +vidRow(it)
     +'</div>';
   }
   function wkCollect(){return wk.map(pick)}
@@ -262,6 +263,7 @@
       $('#wkMsg').innerHTML=(j.err?'<p class="wk-err">'+T('Cloudflare\'e ulaşılamadı: {e}',{e:esc(Ts(j.err))})+'<br>'+T('Son bilinen liste gösteriliyor.')+'</p>':'')
         +(n?'<p class="sec-note">'+T('{n} yeni Worker var.',{n:n})+'</p>':'');
       wkRender();
+      vidLoad(ask,function(){return wk});
     }).catch(function(e){
       wkLoaded=false;
       el.innerHTML='<p class="wk-err">'+T('Liste alınamadı')+(e&&e.message?': '+esc(e.message):'')+'. '+T('Bağlantını kontrol et.')+'</p>';
@@ -269,6 +271,7 @@
   }
   function wkSave(){
     if(wkSaving)return;
+    if(vidBusy()){toast(T('Video yükleniyor, bitince kaydet'),'err');return}
     const btn=$('[data-wk=save]',wkBar);
     wkSaving=true;
     btn.disabled=true;
