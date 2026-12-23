@@ -41,7 +41,7 @@
     '{ok}/{n} simge canlı, kalanı kayıtlı':'{ok}/{n} icons live, the rest saved',
     'Canlı simge alınamadı · kayıtlı simgeler gösteriliyor':'Live icons unavailable · showing saved icons',
     /* Yükle sayfası */
-    'Bilgisayar':'Computer','Cihaz türü':'Device type','Ana ekrana ekle':'Add to home screen','Uygulamayı aç':'Open app',
+    'Bilgisayar':'Computer','Cihaz türü':'Device type','Ana ekrana ekle':'Add to home screen','Nasıl indirilir?':'How to install',
     'Siteyi <b>Safari</b>\'de aç.':'Open the site in <b>Safari</b>.',
     'Alttaki <b>Paylaş</b> {share} düğmesine dokun.':'Tap the <b>Share</b> {share} button at the bottom.',
     '<b>Ana Ekrana Ekle</b>\'yi seç, sonra <b>Ekle</b>\'ye dokun.':'Choose <b>Add to Home Screen</b>, then tap <b>Add</b>.',

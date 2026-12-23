@@ -61,7 +61,7 @@ function renderSheet(){
   $('#sheetBody').innerHTML=''
     +'<div class="sh-hd">'
     +  '<img class="app-ic sm" src="'+esc(sheetIcon(a))+'" alt="" width="48" height="48">'
-    +  '<div class="sh-tt"><h2 id="shTitle" class="sh-title">'+esc(a.name)+'</h2><p class="sh-sub">'+T('Ana ekrana ekle')+'</p></div>'
+    +  '<div class="sh-tt"><h2 id="shTitle" class="sh-title">'+esc(a.name)+'</h2><p class="sh-sub">'+T('Nasıl indirilir?')+'</p></div>'
     +  '<button class="ib" type="button" data-act="close" aria-label="'+T('Kapat')+'">'+svg(IC_X,22)+'</button>'
     +'</div>'
     +'<div class="seg" role="group" aria-label="'+T('Cihaz türü')+'">'+tabs+'</div>'
@@ -81,8 +81,8 @@ function openMenu(id){
     +  '<button class="ib" type="button" data-act="close" aria-label="'+T('Kapat')+'">'+svg(IC_X,22)+'</button>'
     +'</div>'
     +'<div class="sh-ac">'
-    +  '<a class="btn btn-pri sh-go" href="'+esc(a.url)+'" target="_blank" rel="noopener" data-act="menugo">'+T('Uygulamayı aç')+'</a>'
-    +  (a.sec==='arch'?'':'<button class="btn btn-sec sh-apk" type="button" data-act="install" data-id="'+esc(a.id)+'">'+T('Ana ekrana ekle')+'</button>')
+    +  '<a class="btn btn-pri sh-go" href="'+esc(a.url)+'" target="_blank" rel="noopener" data-act="menugo">'+T('Siteyi aç')+'</a>'
+    +  (a.sec==='arch'?'':'<button class="btn btn-sec sh-apk" type="button" data-act="install" data-id="'+esc(a.id)+'">'+T('Nasıl indirilir?')+'</button>')
     +'</div>';
   sheetShow();
 }
