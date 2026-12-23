@@ -1,6 +1,6 @@
 # Nexus
 
-Tüm uygulamalarımın merkezi: uygulamaları alanlara ayırıp tek sayfada toplayan, telefona yüklenebilen küçük bir PWA. Her uygulama için **Yükle** (ana ekrana ekleme adımları + siteyi açma) ve **Aç** düğmesi var. Uygulama simgeleri kendi sitelerinden canlı çekilir; çekilemezse paketle gelen kayıtlı simgeler gösterilir. Nexus yalnızca bir kapıdır: uygulamalar çevrimiçi sitelerdir, bu yüzden çevrimdışıyken uygulama açılmaz.
+Tüm uygulamalarımın merkezi: uygulamaları alanlara ayırıp tek sayfada toplayan, telefona yüklenebilen küçük bir PWA. Her kartta **Aç** düğmesi var; açılan menüden uygulama açılır ya da ana ekrana eklenir. Uygulama simgeleri kendi sitelerinden canlı çekilir; çekilemezse paketle gelen kayıtlı simgeler gösterilir. Nexus yalnızca bir kapıdır: uygulamalar çevrimiçi sitelerdir, bu yüzden çevrimdışıyken uygulama açılmaz.
 
 Hesap yok, sunucu yok, framework yok. Nexus kullanıcı verisi tutmaz (yalnızca son simge güncelleme saatini cihazda saklar).
 

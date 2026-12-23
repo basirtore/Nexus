@@ -18,16 +18,13 @@ function gLeft(exp){
   return T('{n} gün geçerli',{n:Math.round(m/1440)});
 }
 function gChip(ic,t){return '<span class="chip">'+svg(ic,14)+esc(t)+'</span>'}
-/* Tek liste: kartlar 02-apps.js'teki appCard ile çizilir (canlı simge çekme çalışsın diye), her karta bölüm etiketi eklenir.
+/* Tek liste: kartlar 02-apps.js'teki appCard ile çizilir (canlı simge çekme çalışsın diye).
    02-apps.js renderApps bu sayfada gRender'ı çağırır. */
 function gRender(){
   const n=APPS.length;
   const hd='<div class="g-sh"><span class="g-sh-ic">'+svg(G_IC_GRID,22)+'</span><h2 class="g-sh-t">'+T('Sana özel uygulamalar')+'</h2>'
     +'<span class="g-cnt">'+T('{n} Uygulama',{n:n})+'</span></div>';
-  const cards=APPS.map(function(a){
-    const s=SECS.filter(function(x){return x.id===a.sec})[0]||SECS[0];
-    return appCard(a).replace('</p></div>','</p><span class="g-tag">'+svg(s.ic,13)+esc(secTitle(s))+'</span></div>');
-  }).join('');
+  const cards=APPS.map(appCard).join('');
   return '<section class="sec">'+hd+'<div class="sec-list">'+cards+'</div></section>';
 }
 /* Davet yanıtı bellekte tutulur: dil değişince yeniden istek atılmaz (her istek bir kullanım hakkı düşer) */

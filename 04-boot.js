@@ -60,7 +60,9 @@
     if(!t)return;
     const act=t.dataset.act;
     if(act==='install'){vib(12);openSheet(t.dataset.id)}
-    else if(act==='open'||act==='go'){vib(12)}   /* bağlantı kendiliğinden açılır */
+    else if(act==='menu'){vib(12);openMenu(t.dataset.id)}
+    else if(act==='menugo'){vib(12);setTimeout(closeSheet,0)}   /* bağlantı açıldıktan sonra menü kapanır */
+    else if(act==='go'){vib(12)}   /* bağlantı kendiliğinden açılır */
     else if(act==='nxinst'){nxShow()}
     else if(act==='close'){closeSheet()}
     else if(act==='pl'){setPlat(t.dataset.pl)}

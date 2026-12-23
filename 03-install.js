@@ -70,10 +70,27 @@ function renderSheet(){
     +'<div class="sh-ac">'+go+apk+'</div>';
 }
 
-/* Alttan açılan sayfayı gösterir (Yükle ve Ayarlar ortak): arka plan inert + kaydırma kilidi */
+/* "Aç" menüsü: uygulamayı aç / ana ekrana ekle */
+function openMenu(id){
+  const a=APPS.find(function(x){return x.id===id});
+  if(!a)return;
+  $('#sheetBody').innerHTML=''
+    +'<div class="sh-hd">'
+    +  '<img class="app-ic sm" src="'+esc(icUrl(a))+'" alt="" width="48" height="48" data-ic="'+esc(a.id)+'">'
+    +  '<div class="sh-tt"><h2 id="shTitle" class="sh-title">'+esc(a.name)+'</h2><p class="sh-sub">'+esc(T(a.desc))+'</p></div>'
+    +  '<button class="ib" type="button" data-act="close" aria-label="'+T('Kapat')+'">'+svg(IC_X,22)+'</button>'
+    +'</div>'
+    +'<div class="sh-ac">'
+    +  '<a class="btn btn-pri sh-go" href="'+esc(a.url)+'" target="_blank" rel="noopener" data-act="menugo">'+T('Uygulamayı aç')+'</a>'
+    +  (a.sec==='arch'?'':'<button class="btn btn-sec sh-apk" type="button" data-act="install" data-id="'+esc(a.id)+'">'+T('Ana ekrana ekle')+'</button>')
+    +'</div>';
+  sheetShow();
+}
+
+/* Alttan açılan sayfayı gösterir (Menü, Yükle ve Ayarlar ortak): arka plan inert + kaydırma kilidi */
 function sheetShow(){
-  sheetFrom=document.activeElement;
   const s=$('#sheet');
+  if(!s.classList.contains('open'))sheetFrom=document.activeElement;   /* menüden kurulum adımlarına geçişte ilk öğe korunur */
   s.classList.add('open');
   s.setAttribute('aria-hidden','false');
   const app=$('#app');

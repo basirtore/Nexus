@@ -31,29 +31,29 @@ function liveApply(root){
 function svg(p,size,cls){
   return '<svg'+(cls?' class="'+cls+'"':'')+' viewBox="0 0 24 24" width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
 }
-const IC_ADD='<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19.5h14"/>';
 const IC_GO='<path d="M9 6l6 6-6 6"/>';
 const IC_DOWN='<path d="M6 9l6 6 6-6"/>';
 
-/* Satır kart: ad bağlantısı ::after ile tüm satırı kaplar ("Aç"), kurulum düğmesi üstte kalır */
+/* Kart: ad düğmesi ::after ile tüm kartı kaplar; kart ve "Aç" aynı menüyü açar (03-install.js openMenu). Altta Tanıtım + Aç */
 function appCard(a){
   const arch=a.sec==='arch';
   const badge=(a.badge&&!arch)?'<span class="badge">'+esc(T(a.badge))+'</span>':'';
-  const add=arch?'':'<button class="ib app-add" type="button" data-act="install" data-id="'+esc(a.id)+'" aria-label="'+esc(T('{name} nasıl yüklenir',{name:a.name}))+'">'+svg(IC_ADD,22)+'</button>';
   return ''
   +'<article class="app'+(arch?' arch':'')+'" data-id="'+esc(a.id)+'">'
   +  '<img class="app-ic" src="'+esc(localIcon(a))+'" alt="" width="48" height="48" data-ic="'+esc(a.id)+'">'
   +  '<div class="app-bd">'
-  +    '<h3 class="app-nm"><a class="app-open" href="'+esc(a.url)+'" target="_blank" rel="noopener" data-act="open">'+esc(a.name)+'</a>'+badge+'</h3>'
-  +    (a.video?'<button class="vid-btn" type="button" data-act="video" data-src="'+esc(a.video)+'" data-name="'+esc(a.name)+'">'+svg('<path d="M8 5.5v13l10.5-6.5z"/>',13)+T('Tanıtım')+'</button>':'')
+  +    '<h3 class="app-nm"><button class="app-open" type="button" data-act="menu" data-id="'+esc(a.id)+'">'+esc(a.name)+'</button>'+badge+'</h3>'
   +    '<p class="app-ds">'+esc(T(a.desc))+'</p>'
   +  '</div>'
-  +  '<div class="app-ac">'+add+'<span class="app-cta">'+T('Aç')+'</span>'+'</div>'
+  +  '<div class="app-ac">'
+  +    (a.video?'<button class="vid-btn" type="button" data-act="video" data-src="'+esc(a.video)+'" data-name="'+esc(a.name)+'">'+svg('<path d="M8 5.5v13l10.5-6.5z"/>',13)+T('Tanıtım')+'</button>':'')
+  +    '<button class="app-cta" type="button" data-act="menu" data-id="'+esc(a.id)+'">'+T('Aç')+'</button>'
+  +  '</div>'
   +'</article>';
 }
 
 /* Ana sayfa (herkese açık): ilk görseldeki tasarım. Boş hal = büyük logo + bilgilendirme kartı; dolu hal = tek liste.
-   Kartlar appCard ile çizilir (canlı simge çekme çalışsın diye), her karta rozet ya da bölüm etiketi eklenir. */
+   Kartlar appCard ile çizilir (canlı simge çekme çalışsın diye); özel rozet adın yanında görünür. */
 const P_IC_INFO='<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>';
 const P_IC_GRID='<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>';
 /* Yörüngede yavaşça gezen küçük ışık; hareket azaltma açıksa çizilmez */
@@ -83,11 +83,7 @@ function pRender(){
     return;
   }
   const hd='<div class="g-sh"><span class="g-sh-ic">'+svg(P_IC_GRID,22)+'</span><h2 class="g-sh-t">'+T('Public Uygulamalar')+'</h2><span class="g-cnt">'+T('{n} Uygulama',{n:n})+'</span></div>';
-  const cards=list.map(function(a){
-    const sc=SECS.filter(function(x){return x.id===a.sec})[0]||SECS[0];
-    const tag=a.badge&&a.sec!=='arch'?T(a.badge):secTitle(sc);
-    return appCard(Object.assign({},a,{badge:''})).replace('</p></div>','</p><span class="g-tag">'+svg(sc.ic,13)+esc(tag)+'</span></div>');
-  }).join('');
+  const cards=list.map(appCard).join('');
   box.innerHTML='<section class="sec">'+hd+'<div class="sec-list">'+cards+'</div></section>';
 }
 
