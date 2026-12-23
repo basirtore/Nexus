@@ -7,6 +7,5 @@
     "binding": "ASSETS",
     "run_worker_first": ["/", "/index.html", "/panel", "/panel/*", "/api/*", "/g/*", "/apk/*", "/v/*"]
   },
-  "r2_buckets": [{ "binding": "VIDEOS", "bucket_name": "nexus-tanitim" }],
   "kv_namespaces": [{ "binding": "LINKS", "id": "e0c9aa5d526742ff881a95f19d4ae3ee" }]
 }

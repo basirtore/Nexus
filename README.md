@@ -25,7 +25,7 @@ Kod gerekmez. Cloudflare'de Worker açılınca panelde **Uygulamalar** ekranınd
 Yeni kategori: panelde Uygulamalar ekranı > Kategoriler > "Yeni kategori" (ad, isteğe bağlı İngilizce ad, simge).
 
 ## Tanıtım videoları
-Cloudflare > R2 > **Create bucket** (ad: `nexus-tanitim`); bucket olmadan yayın hata verebilir. Videolar panelde Uygulamalar ekranından yüklenir (MP4, en fazla 95 MB) ve repoda durmaz. Videosu olan uygulamada **Tanıtım** düğmesi çıkar.
+Panelde Uygulamalar ekranından yüklenir (MP4, en fazla 95 MB); ek kurulum gerekmez. Videolar Nexus'un KV alanında parçalar halinde durur (ücretsiz toplam 1 GB). Videosu olan uygulamada **Tanıtım** düğmesi çıkar.
 
 ## Sunucu kurulumu (davet linkleri + panel + uygulama listesi)
 1. Cloudflare > Workers & Pages > KV > **Create namespace** (ad: `nexus-links`), id'yi kopyala.

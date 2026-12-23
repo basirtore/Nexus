@@ -21,35 +21,55 @@
     let use=$('#vidUse');
     const list=$('#wkList');
     if(!use&&list){use=document.createElement('p');use.id='vidUse';use.className='vid-use';list.parentNode.insertBefore(use,list)}
-    if(use)use.textContent=T('Video alanı: {u} / 10 GB',{u:mb(data.used)});
+    if(use)use.textContent=T('Video alanı: {u} / 1 GB',{u:mb(data.used)});
     $$('.wk-card').forEach(function(c){
       const old=$('.wk-vid',c);
       if(old)paint(old.dataset.vid);
     });
   }
-  /* Yükleme/silme sonrası: toplam alan, satır ve Önizleme kartı tazelenir */
-  function refresh(){
-    return Promise.all([fetch('/api/video',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}),loadApps()]).then(function(x){
-      if(x[0]){data=x[0];paintAll()}
-      renderApps();liveApply(document);
-    }).catch(function(){});
+  /* Yükleme/silme sonrası: toplam alan, satır ve Önizleme kartı yerelde güncellenir (KV okuması ~1 dk geriden gelebilir) */
+  function refresh(id){
+    const f=data.videos[id];
+    data.used=Object.keys(data.videos).reduce(function(n,k){return n+data.videos[k].size},0);
+    APPS.forEach(function(a){
+      if(a.id!==id)return;
+      if(f)a.video='/v/'+id+'?v='+Date.now();else delete a.video;
+    });
+    paint(id);paintAll();renderApps();liveApply(document);
   }
   function send(id,file){
     if(!/\.mp4$/i.test(file.name)&&file.type!=='video/mp4'){toast(T('Yalnız MP4 yüklenebilir'),'err');return}
     if(file.size>data.max){toast(T('Dosya 95 MB sınırını aşıyor'),'err');return}
     up[id]=0;paint(id);
-    const x=new XMLHttpRequest();
-    x.open('PUT','/api/video/'+encodeURIComponent(id));
-    x.setRequestHeader('content-type','video/mp4');
-    x.upload.onprogress=function(e){if(e.lengthComputable){up[id]=Math.round(e.loaded/e.total*100);paint(id)}};
-    x.onloadend=function(){
-      delete up[id];
-      let j={};try{j=JSON.parse(x.responseText)}catch(e){}
-      if(x.status===200){toast(T('Video yüklendi'),'ok');vib(12)}
-      else toast(Ts(j.e||'Video yüklenemedi'),'err');
-      paint(id);refresh();
-    };
-    x.send(file);
+    upload(id,file).then(function(){
+      data.videos[id]={size:file.size};
+      toast(T('Video yüklendi'),'ok');vib(12);
+    }).catch(function(e){toast(Ts(e.message||'Video yüklenemedi'),'err')}).then(function(){
+      delete up[id];refresh(id);
+    });
+  }
+  /* Parça parça gönderir (XHR: yükleme ilerlemesi için), sonunda yayına alır */
+  function upload(id,file){
+    const v=Date.now(),url='/api/video/'+encodeURIComponent(id)+'?v='+v+'&size='+file.size,n=Math.ceil(file.size/data.part);
+    function req(method,u,body,from){
+      return new Promise(function(ok,no){
+        const x=new XMLHttpRequest();
+        x.open(method,u);
+        if(body){
+          x.setRequestHeader('content-type','application/octet-stream');
+          x.upload.onprogress=function(e){up[id]=Math.min(99,Math.round((from+e.loaded)/file.size*100));paint(id)};
+        }
+        x.onloadend=function(){
+          if(x.status===200)return ok();
+          let j={};try{j=JSON.parse(x.responseText)}catch(e){}
+          no(new Error(j.e||'Video yüklenemedi'));
+        };
+        x.send(body||null);
+      });
+    }
+    let p=Promise.resolve();
+    for(let i=0;i<n;i++)p=p.then(function(){return req('PUT',url+'&i='+i,file.slice(i*data.part,(i+1)*data.part),i*data.part)});
+    return p.then(function(){return req('POST',url)});
   }
   function bind(){
     bound=true;
@@ -63,7 +83,7 @@
         if(!y)return;
         fetch('/api/video/'+encodeURIComponent(id),{method:'DELETE'}).then(function(r){
           if(!r.ok)throw 0;
-          toast(T('Video silindi'),'ok');refresh();
+          delete data.videos[id];toast(T('Video silindi'),'ok');refresh(id);
         }).catch(function(){toast(T('Video silinemedi'),'err')});
       });
     });
@@ -89,7 +109,7 @@
       paintAll();
     }).catch(function(e){
       const list=$('#wkList');
-      if(list&&!$('#vidUse'))list.insertAdjacentHTML('beforebegin','<p id="vidUse" class="wk-err">'+esc(Ts(e.message||'Video deposu bağlı değil'))+'</p>');
+      if(list&&!$('#vidUse'))list.insertAdjacentHTML('beforebegin','<p id="vidUse" class="wk-err">'+esc(Ts(e.message||'Bağlantı hatası'))+'</p>');
     });
   };
 })();
