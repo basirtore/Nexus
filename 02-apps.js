@@ -34,7 +34,7 @@ function svg(p,size,cls){
 const IC_GO='<path d="M9 6l6 6-6 6"/>';
 const IC_DOWN='<path d="M6 9l6 6 6-6"/>';
 
-/* Kart: ad düğmesi ::after ile tüm kartı kaplar; kart ve "Aç" aynı menüyü açar (03-install.js openMenu). Altta Tanıtım + Aç */
+/* Kart: ad düğmesi ::after ile tüm kartı kaplar; kart ve "Aç" aynı menüyü açar (03-install.js openMenu). Altta Tanıtım + Nasıl kullanılır + Aç (yalnız videosu olanlar) */
 function appCard(a){
   const arch=a.sec==='arch';
   const badge=(a.badge&&!arch)?'<span class="badge">'+esc(T(a.badge))+'</span>':'';
@@ -45,8 +45,9 @@ function appCard(a){
   +    '<h3 class="app-nm"><button class="app-open" type="button" data-act="menu" data-id="'+esc(a.id)+'">'+esc(a.name)+'</button>'+badge+'</h3>'
   +    '<p class="app-ds">'+esc(T(a.desc))+'</p>'
   +  '</div>'
-  +  '<div class="app-ac">'
+  +  '<div class="app-ac'+(a.video&&a.howto?' two':'')+'">'
   +    (a.video?'<button class="vid-btn" type="button" data-act="video" data-src="'+esc(a.video)+'" data-name="'+esc(a.name)+'">'+svg('<path d="M8 5.5v13l10.5-6.5z"/>',13)+T('Tanıtım')+'</button>':'')
+  +    (a.howto?'<button class="vid-btn" type="button" data-act="video" data-howto data-src="'+esc(a.howto)+'" data-name="'+esc(a.name)+'">'+svg('<path d="M8 5.5v13l10.5-6.5z"/>',13)+T('Nasıl kullanılır?')+'</button>':'')
   +    '<button class="app-cta" type="button" data-act="menu" data-id="'+esc(a.id)+'">'+T('Aç')+'</button>'
   +  '</div>'
   +'</article>';

@@ -380,6 +380,8 @@ details.sec[open] .sec-chev{transform:rotate(180deg)}
 .app-ds{margin-top:2px;color:var(--mute);font-size:14px;line-height:1.4;overflow-wrap:anywhere}
 .app-ac{grid-column:1/-1;position:relative;z-index:1;display:flex;gap:8px;pointer-events:none}   /* aradaki boşluğa dokunuş karta geçer */
 .app-ac>button{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:0;height:36px;border-radius:999px;font:inherit;font-size:14px;font-weight:700;line-height:1;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent;transition:transform var(--dur) var(--ease),opacity var(--dur) ease}
+.app-ac.two{flex-wrap:wrap}
+.app-ac.two>.app-cta{flex-basis:100%}   /* iki video düğmesi yan yana, Aç alt satırda */
 .app-ac>button:active{opacity:.85;transform:scale(.96)}
 .app.arch{background:transparent}
 .app.arch .app-ic{opacity:.7}
@@ -1374,6 +1376,7 @@ body.pnl .sw:checked::after{background:#fff}
 
 /* ---------- Tanıtım videosu: kart düğmesi, oynatıcı, panel satırı ---------- */
 .vid-btn{position:relative;z-index:2;display:inline-flex;align-items:center;gap:5px;margin:0;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface-2);color:var(--accent);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.sh-apk[data-howto]{display:flex;align-items:center;justify-content:center;gap:7px}
 .vp{position:fixed;inset:0;z-index:75;display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top,0px) 12px env(safe-area-inset-bottom,0px)}
 .vp-bg{position:absolute;inset:0;background:var(--bg);opacity:.94}
 .vp-box{position:relative;width:min(100%,calc((100dvh - 110px) * 9 / 16));display:flex;flex-direction:column;align-items:flex-end;gap:8px}

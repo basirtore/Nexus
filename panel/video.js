@@ -14,7 +14,9 @@
   function inner(id,k){
     const f=data[KIND[k].list][id],p=up[k+id];
     if(p!=null)return '<progress max="100" value="'+p+'"></progress><b>%'+p+'</b>';
-    return '<span>'+T(KIND[k].label)+(f?' · '+mb(f.size):'')+'</span>'
+    const a=APPS.find(function(x){return x.id===id});
+    const see=f?'<button class="btn btn-sec" type="button" data-act="video"'+(k==='h'?' data-howto':'')+' data-src="/v/'+encodeURIComponent(id)+'?'+q(k)+'v='+f.v+'" data-name="'+esc(a?a.name:id)+'">'+T('İzle')+'</button>':'';
+    return '<span>'+T(KIND[k].label)+(f?' · '+mb(f.size):'')+'</span>'+see
       +btn('pick',T(f?'Değiştir':'Video yükle'))+(f?btn('del',T('Sil'),' lk-del'):'')
       +'<input type="file" accept="video/mp4,.mp4" hidden>';
   }
@@ -46,8 +48,8 @@
     if(!/\.mp4$/i.test(file.name)&&file.type!=='video/mp4'){toast(T('Yalnız MP4 yüklenebilir'),'err');return}
     if(file.size>data.max){toast(T('Dosya 95 MB sınırını aşıyor'),'err');return}
     up[k+id]=0;paint(id,k);
-    upload(id,k,file).then(function(){
-      data[KIND[k].list][id]={size:file.size};
+    upload(id,k,file).then(function(v){
+      data[KIND[k].list][id]={v:v,size:file.size};
       toast(T('Video yüklendi'),'ok');vib(12);
     }).catch(function(e){toast(Ts(e.message||'Video yüklenemedi'),'err')}).then(function(){
       delete up[k+id];refresh(id,k);
@@ -74,7 +76,7 @@
     }
     let p=Promise.resolve();
     for(let i=0;i<n;i++)p=p.then(function(){return req('PUT',url+'&i='+i,file.slice(i*data.part,(i+1)*data.part),i*data.part)});
-    return p.then(function(){return req('POST',url)});
+    return p.then(function(){return req('POST',url)}).then(function(){return v});
   }
   function bind(){
     bound=true;
