@@ -74,6 +74,10 @@ function renderSheet(){
 function openMenu(id){
   const a=APPS.find(function(x){return x.id===id});
   if(!a)return;
+  /* Android'de APK'sı olan uygulamada "İndir" doğrudan dosyayı indirir; diğerlerinde ekleme adımlarını açar */
+  const apk=(platform()==='android'&&window.APKURL&&window.APKURL[a.id])||'';
+  const get=apk?'<a class="btn btn-sec sh-apk sh-dl" href="'+esc(apk)+'" rel="noopener" download>'+T('İndir')+'</a>'
+    :'<button class="btn btn-sec sh-apk" type="button" data-act="install" data-id="'+esc(a.id)+'">'+T('İndir')+'</button>';
   $('#sheetBody').innerHTML=''
     +'<div class="sh-hd">'
     +  '<img class="app-ic sm" src="'+esc(icUrl(a))+'" alt="" width="48" height="48" data-ic="'+esc(a.id)+'">'
@@ -82,7 +86,7 @@ function openMenu(id){
     +'</div>'
     +'<div class="sh-ac">'
     +  '<a class="btn btn-pri sh-go" href="'+esc(a.url)+'" target="_blank" rel="noopener" data-act="menugo">'+T('Siteyi aç')+'</a>'
-    +  (a.sec==='arch'?'':'<button class="btn btn-sec sh-apk" type="button" data-act="install" data-id="'+esc(a.id)+'">'+T('Nasıl indirilir?')+'</button>')
+    +  (a.sec==='arch'&&!apk?'':get)
     +  (a.howto?'<button class="btn btn-sec sh-apk" type="button" data-act="video" data-howto data-src="'+esc(nxPick(a.howtos,a.howto))+'" data-name="'+esc(a.name)+'">'+svg('<path d="M8 5.5v13l10.5-6.5z"/>',14)+T('Nasıl kullanılır?')+'</button>':'')
     +'</div>';
   sheetShow();

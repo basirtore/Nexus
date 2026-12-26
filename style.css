@@ -1376,6 +1376,7 @@ body.pnl .sw:checked::after{background:#fff}
 
 /* ---------- Tanıtım videosu: kart düğmesi, oynatıcı, panel satırı ---------- */
 .vid-btn{position:relative;z-index:2;display:inline-flex;align-items:center;gap:5px;margin:0;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface-2);color:var(--accent);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.sh-dl{display:flex;align-items:center;justify-content:center}
 .sh-apk[data-howto]{display:flex;align-items:center;justify-content:center;gap:7px}
 .vp{position:fixed;inset:0;z-index:75;display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top,0px) 12px env(safe-area-inset-bottom,0px)}
 .vp-bg{position:absolute;inset:0;background:var(--bg);opacity:.94}
