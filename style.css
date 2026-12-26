@@ -382,6 +382,7 @@ details.sec[open] .sec-chev{transform:rotate(180deg)}
 .app-ac>button{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:0;height:36px;border-radius:999px;font:inherit;font-size:14px;font-weight:700;line-height:1;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent;transition:transform var(--dur) var(--ease),opacity var(--dur) ease}
 .app-ac.two{flex-wrap:wrap}
 .app-ac.two>.app-cta{flex-basis:100%}   /* iki video düğmesi yan yana, Aç alt satırda */
+.app-ac>.vid-btn{padding:0 4px;gap:4px;font-size:13px}
 .app-ac>button:active{opacity:.85;transform:scale(.96)}
 .app.arch{background:transparent}
 .app.arch .app-ic{opacity:.7}
@@ -1384,7 +1385,7 @@ body.pnl .sw:checked::after{background:#fff}
 .vp video{display:block;width:100%;aspect-ratio:9/16;object-fit:contain;background:var(--surface);border:1px solid var(--line);border-radius:18px}
 .wk-card{flex-wrap:wrap}
 .wk-vid{flex:0 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-top:8px;border-top:1px solid var(--line);font-size:12.5px;color:var(--mute)}
-.wk-vid>span{flex:1;min-width:120px}
+.wk-vid>span{flex:0 0 100%}   /* yazı üstte, İzle · Değiştir · Sil tek satırda */
 .wk-vid .btn{width:auto;min-height:32px;padding:4px 12px;font-size:13px;border-radius:999px}
 .wk-vid progress{flex:1;height:10px;accent-color:var(--accent)}
 .vid-use{margin:10px 4px 0;color:var(--mute);font-size:14px}
