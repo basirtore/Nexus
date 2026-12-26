@@ -375,7 +375,7 @@ async function guestApi(env,u,p,ctx){
 /* ---- APK indirme (yalnız davetliler): APK özel bir repoda durur, Worker kısa ömürlü imzalı biletle kontrol edip akıtır.
    Gerekenler: Secret GH_APK_TOKEN (APK'nın bulunduğu repoda "Contents: Read" yetkili, salt okunur token).
    Yeni APK'lı uygulama için APK tablosuna satır ekle ve 03-install.js'in gösterdiği id ile eşleştir. */
-const APK={life:{repo:'basirtore/VitaFlow-Life',tag:'apk-latest',asset:'vitaflow-life.apk'},health:{repo:'basirtore/VitaFlow-Health',tag:'apk-latest',asset:'vitaflow-health.apk'}};
+const APK={koruva:{repo:'basirtore/Koruva',path:'Koruva.apk',asset:'Koruva.apk'},life:{repo:'basirtore/VitaFlow-Life',tag:'apk-latest',asset:'vitaflow-life.apk'},health:{repo:'basirtore/VitaFlow-Health',tag:'apk-latest',asset:'vitaflow-health.apk'}};
 async function hmac(env,s){
   const k=await crypto.subtle.importKey('raw',enc.encode('apk|'+env.ADMIN_KEY),{name:'HMAC',hash:'SHA-256'},false,['sign']);
   return [...new Uint8Array(await crypto.subtle.sign('HMAC',k,enc.encode(s)))].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -395,6 +395,11 @@ async function apkDl(env,u,p,en){
     return page('İndirme süresi doldu',{ic:ICO.clock,h:'İndirme süresi doldu',p:'Davet linkini yeniden açıp APK indir düğmesine tekrar dokun.',btn:['/','Nexus\'a git']},403,en);
   if(!env.GH_APK_TOKEN)return J({e:'APK ayarı eksik'},503);
   const H={authorization:'Bearer '+env.GH_APK_TOKEN,'user-agent':'nexus-apk','x-github-api-version':'2022-11-28'};
+  if(A.path){ /* Release yerine depodaki dosya */
+    const f=await fetch('https://api.github.com/repos/'+A.repo+'/contents/'+A.path,{headers:{...H,accept:'application/vnd.github.raw+json'}});
+    if(!f.ok)return J({e:'APK bulunamadı'},502);
+    return new Response(f.body,{headers:{...HD,'content-type':'application/vnd.android.package-archive','content-disposition':'attachment; filename="'+A.asset+'"'}});
+  }
   const rel=await fetch('https://api.github.com/repos/'+A.repo+'/releases/tags/'+A.tag,{headers:{...H,accept:'application/vnd.github+json'}});
   if(!rel.ok)return J({e:'APK bulunamadı'},502);
   const as=((await rel.json()).assets||[]).find(x=>x.name===A.asset);
