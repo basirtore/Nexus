@@ -342,7 +342,9 @@ async function publicApi(env,u){
   const ids=await pubIds(env);
   const all=await appFull(env,u.origin);
   const apps=all.filter(a=>ids.includes(a.id)).map(a=>({...a,public:true}));
-  return J({apps:await withVideo(env,apps,null),secs:usedSecs(secsOf(await cfgGet(env)),apps)});
+  const apk={}; /* yalnız pub:true olan APK'lar davetsiz iner */
+  for(const a of apps)if(APK[a.id]&&APK[a.id].pub)apk[a.id]='/apk/'+a.id;
+  return J({apk,apps:await withVideo(env,apps,null),secs:usedSecs(secsOf(await cfgGet(env)),apps)});
 }
 const bad=en=>page('Link geçersiz',{ic:ICO.broken,h:'Link geçersiz',p:'Bu link artık çalışmıyor. Gönderen kişiden yenisini isteyebilirsin.',
   why:[[ICO.clock,'Süresi dolmuş olabilir'],[ICO.star,'Tek kullanımlıktı ve açıldı'],[ICO.ban,'Gönderen iptal etmiş olabilir']],btn:['/','Nexus\'a git']},410,en);
@@ -375,7 +377,7 @@ async function guestApi(env,u,p,ctx){
 /* ---- APK indirme (yalnız davetliler): APK özel bir repoda durur, Worker kısa ömürlü imzalı biletle kontrol edip akıtır.
    Gerekenler: Secret GH_APK_TOKEN (APK'nın bulunduğu repoda "Contents: Read" yetkili, salt okunur token).
    Yeni APK'lı uygulama için APK tablosuna satır ekle ve 03-install.js'in gösterdiği id ile eşleştir. */
-const APK={koruva:{repo:'basirtore/Koruva',path:'Koruva.apk',asset:'Koruva.apk'},life:{repo:'basirtore/VitaFlow-Life',tag:'apk-latest',asset:'vitaflow-life.apk'},health:{repo:'basirtore/VitaFlow-Health',tag:'apk-latest',asset:'vitaflow-health.apk'}};
+const APK={koruva:{repo:'basirtore/Koruva',path:'Koruva.apk',pub:true,asset:'Koruva.apk'},life:{repo:'basirtore/VitaFlow-Life',tag:'apk-latest',asset:'vitaflow-life.apk'},health:{repo:'basirtore/VitaFlow-Health',tag:'apk-latest',asset:'vitaflow-health.apk'}};
 async function hmac(env,s){
   const k=await crypto.subtle.importKey('raw',enc.encode('apk|'+env.ADMIN_KEY),{name:'HMAC',hash:'SHA-256'},false,['sign']);
   return [...new Uint8Array(await crypto.subtle.sign('HMAC',k,enc.encode(s)))].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -391,7 +393,7 @@ async function okTok(env,id,t){
 }
 async function apkDl(env,u,p,en){
   const id=p.slice(5),A=APK[id];
-  if(!A||!await okTok(env,id,u.searchParams.get('t')))
+  if(!A||!((A.pub&&(await pubIds(env)).includes(id))||await okTok(env,id,u.searchParams.get('t'))))
     return page('İndirme süresi doldu',{ic:ICO.clock,h:'İndirme süresi doldu',p:'Davet linkini yeniden açıp APK indir düğmesine tekrar dokun.',btn:['/','Nexus\'a git']},403,en);
   if(!env.GH_APK_TOKEN)return J({e:'APK ayarı eksik'},503);
   const H={authorization:'Bearer '+env.GH_APK_TOKEN,'user-agent':'nexus-apk','x-github-api-version':'2022-11-28'};

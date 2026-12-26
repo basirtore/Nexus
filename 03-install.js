@@ -55,7 +55,7 @@ function renderSheet(){
   let goUrl=a.url;
   if(oneTap){try{const u=new URL(a.url);u.searchParams.set('install','1');goUrl=u.href}catch(e){}}
   const go='<a class="btn btn-pri sh-go" href="'+esc(goUrl)+'" target="_blank" rel="noopener" data-act="go">'+T(oneTap?'Aç ve yükle':'Siteyi aç')+'</a>';
-  const apkUrl=(sheetPl==='android'&&window.APKURL&&window.APKURL[a.id])||''; /* yalnız davet sayfasında dolar */
+  const apkUrl=(sheetPl==='android'&&window.APKURL&&window.APKURL[a.id])||''; /* davet sayfasında; ana sayfada yalnız herkese açık APK'lar */
   const apk=apkUrl?'<a class="btn btn-sec sh-apk" href="'+esc(apkUrl)+'" rel="noopener" download>'+T('APK indir (Android)')+'</a>'
     +'<p class="sh-note">'+T('APK, uygulamanın internetsiz açılan sürümüdür. İndirince Android <b>bilinmeyen kaynaklardan yükleme</b> izni isteyebilir, <b>İzin ver</b> de.')+'</p>':'';
   $('#sheetBody').innerHTML=''

@@ -58,6 +58,7 @@ function loadApps(){
   if(!PANEL){
     return get('/api/public').then(function(r){
       setSecs(r&&r.secs);
+      window.APKURL=(r&&r.apk)||{};
       APPS=((r&&r.apps)||[]).filter(function(a){return a&&a.id&&a.url&&a.public!==false});
     });
   }
