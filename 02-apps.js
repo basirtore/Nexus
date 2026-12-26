@@ -46,9 +46,9 @@ function appCard(a){
   +    '<p class="app-ds">'+esc(T(a.desc))+'</p>'
   +  '</div>'
   +  '<div class="app-ac">'
-  +    (a.video?'<button class="vid-btn" type="button" data-act="video" data-src="'+esc(a.video)+'" data-name="'+esc(a.name)+'">'+svg('<path d="M8 5.5v13l10.5-6.5z"/>',13)+T('Tanıtım')+'</button>':'')
+  +    (a.video?'<button class="vid-btn" type="button" data-act="video" data-src="'+esc(nxPick(a.videos,a.video))+'" data-name="'+esc(a.name)+'">'+svg('<path d="M8 5.5v13l10.5-6.5z"/>',13)+T('Tanıtım')+'</button>':'')
   +    '<button class="app-cta" type="button" data-act="menu" data-id="'+esc(a.id)+'">'+T(a.repo?'GitHub\'da aç':'Aç')+'</button>'
-  +    (a.howto?'<button class="how-btn" type="button" data-act="video" data-howto data-src="'+esc(a.howto)+'" data-name="'+esc(a.name)+'">'+svg('<path d="M8 5.5v13l10.5-6.5z"/>',11)+T('Nasıl kullanılır?')+'</button>':'')
+  +    (a.howto?'<button class="how-btn" type="button" data-act="video" data-howto data-src="'+esc(nxPick(a.howtos,a.howto))+'" data-name="'+esc(a.name)+'">'+svg('<path d="M8 5.5v13l10.5-6.5z"/>',11)+T('Nasıl kullanılır?')+'</button>':'')
   +  '</div>'
   +'</article>';
 }

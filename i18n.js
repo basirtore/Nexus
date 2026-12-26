@@ -268,6 +268,9 @@
   window.T=T;
   window.Ts=Ts;
   window.nxLang=function(){return lang};
+  window.nxLangName=function(id){const l=LANGS.filter(function(x){return x.id===id})[0];return l?l.name:id.toUpperCase()};
+  /* Dile göre adres: seçili dil, yoksa Türkçe, yoksa eldeki ilk; harita yoksa varsayılan */
+  window.nxPick=function(by,def){return (by&&(by[lang]||by.tr||by[Object.keys(by)[0]]))||def};
   window.monName=function(i){return MON[lang][i]};
   window.nxLangClose=function(){toggle(false)};
 

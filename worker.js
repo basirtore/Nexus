@@ -415,9 +415,15 @@ async function apkDl(env,u,p,en){
 const VMAX=95*1048576,VPART=20*1048576,VQUOTA=1e9;
 async function vidGet(env,k){try{const m=JSON.parse(await env.LINKS.get(k)||'null');return m&&m.size>0&&m.v?m:null}catch(e){return null}}
 const vidMeta=(env,id,k='v')=>vidGet(env,k+'m:'+id);
-const vidKind=u=>u.searchParams.get('k')==='h'?'h':'v';   /* v = tanıtım, h = nasıl kullanılır */
+/* Video dilleri: ilk sıradaki varsayılan. Yeni dil: buraya ve i18n.js LANGS'e ekle; panelde yuvası kendiliğinden çıkar.
+   Varsayılan dil eski anahtarları kullanır ('v','h'), diğerleri 'v-en','h-en' gibi (adres ve API'de &l=en). */
+const VLANGS=['tr','en'];
+const vidKey=(t,l)=>l===VLANGS[0]?t:t+'-'+l;
+const VKEYS=['v','h'].flatMap(t=>VLANGS.map(l=>vidKey(t,l)));
+const vidLang=u=>{const l=u.searchParams.get('l');return VLANGS.includes(l)?l:VLANGS[0]};
+const vidKind=u=>vidKey(u.searchParams.get('k')==='h'?'h':'v',vidLang(u));   /* v = tanıtım, h = nasıl kullanılır */
 async function vidDrop(env,id,m,k='v'){if(m)await Promise.all(Array.from({length:Math.ceil(m.size/VPART)},(_,i)=>env.LINKS.delete(k+':'+id+':'+m.v+':'+i)))}
-async function vidPurge(env,id,kinds=['v','h']){   /* uygulama silinince ikisi, panelden silmede tek tür */
+async function vidPurge(env,id,kinds=VKEYS){   /* uygulama silinince hepsi, panelden silmede tek yuva */
   for(const k of kinds){
     await vidDrop(env,id,await vidMeta(env,id,k),k);await vidDrop(env,id,await vidGet(env,k+'p:'+id),k);
     await env.LINKS.delete(k+'m:'+id);await env.LINKS.delete(k+'p:'+id);
@@ -427,14 +433,22 @@ async function vidAll(env,k='v'){
   const ids=(await cfgGet(env)).a.map(e=>e.id),ms=await Promise.all(ids.map(id=>vidMeta(env,id,k)));
   return Object.fromEntries(ids.map((id,i)=>[id,ms[i]]).filter(x=>x[1]));
 }
-/* pub = imzasız adres verilecek id'ler; null = hepsi (yönetici) */
+/* pub = imzasız adres verilecek id'ler; null = hepsi (yönetici).
+   video/howto = varsayılan adres, videos/howtos = dile göre adresler (istemci seçer) */
 async function withVideo(env,apps,pub){
   return Promise.all(apps.map(async a=>{
-    const [m,h]=await Promise.all([vidMeta(env,a.id),vidMeta(env,a.id,'h')]);
-    if(!m&&!h)return a;
+    const ms=await Promise.all(VKEYS.map(k=>vidMeta(env,a.id,k)));
+    if(!ms.some(Boolean))return a;
     const t=!pub||pub.includes(a.id)?'':'&t='+await mkTok(env,'v.'+a.id,12*36e5),o={...a};
-    if(m)o.video='/v/'+a.id+'?v='+m.v+t;
-    if(h)o.howto='/v/'+a.id+'?k=h&v='+h.v+t;
+    for(const [type,one,many] of [['v','video','videos'],['h','howto','howtos']]){
+      const by={};
+      for(const l of VLANGS){
+        const m=ms[VKEYS.indexOf(vidKey(type,l))];
+        if(m)by[l]='/v/'+a.id+'?'+(type==='h'?'k=h&':'')+(l===VLANGS[0]?'':'l='+l+'&')+'v='+m.v+t;
+      }
+      const first=Object.values(by)[0];
+      if(first){o[one]=first;o[many]=by}
+    }
     return o;
   }));
 }
@@ -471,8 +485,8 @@ async function video(req,env,u,id,ctx){
 /* Yükleme: parçalar PUT ?v&i&size ile gelir, sonuncudan sonra POST ?v&size videoyu yayına alır */
 async function videoApi(req,env,u,p){
   if(p==='/api/video'&&req.method==='GET'){
-    const m=await vidAll(env),h=await vidAll(env,'h');
-    return J({videos:m,howto:h,used:[...Object.values(m),...Object.values(h)].reduce((n,x)=>n+x.size,0),quota:VQUOTA,max:VMAX,part:VPART});
+    const all=await Promise.all(VKEYS.map(k=>vidAll(env,k))),by=t=>Object.fromEntries(VLANGS.map(l=>[l,all[VKEYS.indexOf(vidKey(t,l))]]));
+    return J({langs:VLANGS,videos:by('v'),howto:by('h'),used:all.flatMap(Object.values).reduce((n,x)=>n+x.size,0),quota:VQUOTA,max:VMAX,part:VPART});
   }
   const id=p.slice(11);
   if(!(await cfgGet(env)).a.some(e=>e.id===id))return J({e:'Uygulama bulunamadı'},404);
@@ -484,7 +498,7 @@ async function videoApi(req,env,u,p){
     if(!Number.isInteger(i)||i<0||i>=n)return J({e:'Video yüklenemedi'},400);
     if(i===0){
       let sum=size;
-      for(const kk of ['v','h'])for(const [aid,x] of Object.entries(await vidAll(env,kk)))if(aid!==id||kk!==k)sum+=x.size;
+      for(const kk of VKEYS)for(const [aid,x] of Object.entries(await vidAll(env,kk)))if(aid!==id||kk!==k)sum+=x.size;
       if(sum>VQUOTA)return J({e:'1 GB alan doluyor, önce video sil'},413);
     }
     const b=await req.arrayBuffer();

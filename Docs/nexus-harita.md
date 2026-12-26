@@ -7,6 +7,7 @@ Kullanıcı Türkçe yazar, telefondan okur, dosyaları telefondan GitHub'a yük
 
 ## 0. Açık işler
 
+- **Dile göre video (2026-12-26):** tür × dil yuvası. Diller `worker.js` `VLANGS` (+ `i18n.js` `LANGS`); Türkçe eski KV anahtarlarında (`v`,`h`), diğerleri `v-en`,`h-en` (`&l=en`). Uygulama alanı `videos`/`howtos`, istemci `nxPick` seçer.
 - **Nexus kartı istisnası (2026-12-26, v1.0.47):** Worker adı `nexus` olan kart `repo` alanı alır (`worker.js` `SELF`/`REPO`); düğme **GitHub'da aç**, karta dokununca menü açılmadan repo açılır.
 - **Nasıl kullanılır videosu (2026-12-26, v1.0.44):** tanıtım videosuyla aynı kod; KV `hm:<id>`, `h:<id>:<v>:<i>`, `hp:<id>`, adres ve API'de `?k=h`; uygulama alanı `howto`. Düğme kartta (`appCard`) ve `openMenu` içinde; kartta Nasıl kullanılır, Tanıtım + Aç'ın altında küçük bağlantıdır (v1.0.48; dikkat Tanıtım'da). Panel satırında İzle var. Gerçek Cloudflare'de ve iPhone'da denenmedi.
 - **Kompakt kartlar (2026-12-24):** kartta yalnız **Tanıtım** + **Aç**; kategori etiketi yok (özel rozet adın yanında). Aç ve karta dokunma aynı menüyü açar (`03-install.js` `openMenu`: Siteyi aç / Nasıl indirilir?). Panel, davet, giriş ve açılır pencere boyutları küçültüldü; renkler ve dalga desenleri aynı. Tarayıcıda 320/393/1100px'te denendi; gerçek telefonda denenmedi.
