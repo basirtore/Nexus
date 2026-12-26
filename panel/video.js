@@ -1,63 +1,68 @@
 'use strict';
-/* panel/video.js · Uygulamalar ekranında tanıtım videosu yükle / değiştir / sil. panel.js: vidRow, vidLoad, vidBusy */
+/* panel/video.js · Uygulamalar ekranında tanıtım ve nasıl kullanılır videosu yükle / değiştir / sil. panel.js: vidRow, vidLoad, vidBusy */
 (function(){
   let data=null,askFn=null,bound=false;
-  const up={};   /* id → yüzde (yüklenenler) */
+  const up={};   /* tür+id → yüzde (yüklenenler) */
+  /* v = tanıtım, h = nasıl kullanılır: list = /api/video alanı, prop = uygulama alanı */
+  const KIND={
+    v:{list:'videos',prop:'video',label:'Tanıtım videosu',del:'"{name}" tanıtım videosu kalıcı olarak silinir.'},
+    h:{list:'howto',prop:'howto',label:'Nasıl kullanılır videosu',del:'"{name}" nasıl kullanılır videosu kalıcı olarak silinir.'}
+  };
+  const q=function(k){return k==='h'?'k=h&':''};
   const mb=function(n){return n<1e9?(n/1e6).toFixed(n&&n<1e7?1:0)+' MB':(n/1e9).toFixed(2)+' GB'};
   const btn=function(a,t,c){return '<button class="btn btn-sec'+(c||'')+'" type="button" data-vid-act="'+a+'">'+t+'</button>'};
-  function inner(id){
-    const f=data.videos[id];
-    if(up[id]!=null)return '<progress max="100" value="'+up[id]+'"></progress><b>%'+up[id]+'</b>';
-    return '<span>'+T('Tanıtım videosu')+(f?' · '+mb(f.size):'')+'</span>'
+  function inner(id,k){
+    const f=data[KIND[k].list][id],p=up[k+id];
+    if(p!=null)return '<progress max="100" value="'+p+'"></progress><b>%'+p+'</b>';
+    return '<span>'+T(KIND[k].label)+(f?' · '+mb(f.size):'')+'</span>'
       +btn('pick',T(f?'Değiştir':'Video yükle'))+(f?btn('del',T('Sil'),' lk-del'):'')
       +'<input type="file" accept="video/mp4,.mp4" hidden>';
   }
   window.vidRow=function(it){
-    return data&&it.id&&it.show?'<div class="wk-vid" data-vid="'+esc(it.id)+'">'+inner(it.id)+'</div>':'';
+    return data&&it.id&&it.show?['v','h'].map(function(k){return '<div class="wk-vid" data-vid="'+esc(it.id)+'" data-kind="'+k+'">'+inner(it.id,k)+'</div>'}).join(''):'';
   };
   window.vidBusy=function(){return Object.keys(up).length>0};
-  function paint(id){const e=$('[data-vid="'+id+'"]');if(e)e.innerHTML=inner(id)}
+  function paint(id,k){const e=$('[data-vid="'+id+'"][data-kind="'+k+'"]');if(e)e.innerHTML=inner(id,k)}
   function paintAll(){
     let use=$('#vidUse');
     const list=$('#wkList');
     if(!use&&list){use=document.createElement('p');use.id='vidUse';use.className='vid-use';list.parentNode.insertBefore(use,list)}
     if(use)use.textContent=T('Video alanı: {u} / 1 GB',{u:mb(data.used)});
     $$('.wk-card').forEach(function(c){
-      const old=$('.wk-vid',c);
-      if(old)paint(old.dataset.vid);
+      $$('.wk-vid',c).forEach(function(r){paint(r.dataset.vid,r.dataset.kind)});
     });
   }
   /* Yükleme/silme sonrası: toplam alan, satır ve Önizleme kartı yerelde güncellenir (KV okuması ~1 dk geriden gelebilir) */
-  function refresh(id){
-    const f=data.videos[id];
-    data.used=Object.keys(data.videos).reduce(function(n,k){return n+data.videos[k].size},0);
+  function refresh(id,k){
+    const f=data[KIND[k].list][id],p=KIND[k].prop;
+    data.used=['videos','howto'].reduce(function(t,l){return Object.keys(data[l]).reduce(function(n,i){return n+data[l][i].size},t)},0);
     APPS.forEach(function(a){
       if(a.id!==id)return;
-      if(f)a.video='/v/'+id+'?v='+Date.now();else delete a.video;
+      if(f)a[p]='/v/'+id+'?'+q(k)+'v='+Date.now();else delete a[p];
     });
-    paint(id);paintAll();renderApps();liveApply(document);
+    paint(id,k);paintAll();renderApps();liveApply(document);
   }
-  function send(id,file){
+  function send(id,k,file){
     if(!/\.mp4$/i.test(file.name)&&file.type!=='video/mp4'){toast(T('Yalnız MP4 yüklenebilir'),'err');return}
     if(file.size>data.max){toast(T('Dosya 95 MB sınırını aşıyor'),'err');return}
-    up[id]=0;paint(id);
-    upload(id,file).then(function(){
-      data.videos[id]={size:file.size};
+    up[k+id]=0;paint(id,k);
+    upload(id,k,file).then(function(){
+      data[KIND[k].list][id]={size:file.size};
       toast(T('Video yüklendi'),'ok');vib(12);
     }).catch(function(e){toast(Ts(e.message||'Video yüklenemedi'),'err')}).then(function(){
-      delete up[id];refresh(id);
+      delete up[k+id];refresh(id,k);
     });
   }
   /* Parça parça gönderir (XHR: yükleme ilerlemesi için), sonunda yayına alır */
-  function upload(id,file){
-    const v=Date.now(),url='/api/video/'+encodeURIComponent(id)+'?v='+v+'&size='+file.size,n=Math.ceil(file.size/data.part);
+  function upload(id,k,file){
+    const v=Date.now(),url='/api/video/'+encodeURIComponent(id)+'?'+q(k)+'v='+v+'&size='+file.size,n=Math.ceil(file.size/data.part);
     function req(method,u,body,from){
       return new Promise(function(ok,no){
         const x=new XMLHttpRequest();
         x.open(method,u);
         if(body){
           x.setRequestHeader('content-type','application/octet-stream');
-          x.upload.onprogress=function(e){up[id]=Math.min(99,Math.round((from+e.loaded)/file.size*100));paint(id)};
+          x.upload.onprogress=function(e){up[k+id]=Math.min(99,Math.round((from+e.loaded)/file.size*100));paint(id,k)};
         }
         x.onloadend=function(){
           if(x.status===200)return ok();
@@ -76,14 +81,14 @@
     document.addEventListener('click',function(e){
       const b=e.target.closest('[data-vid-act]');
       if(!b)return;
-      const row=b.closest('[data-vid]'),id=row.dataset.vid;
+      const row=b.closest('[data-vid]'),id=row.dataset.vid,k=row.dataset.kind;
       if(b.dataset.vidAct==='pick'){$('input',row).click();return}
       const nm=$('.wk-nm',row.parentNode).firstChild.textContent;
-      askFn({t:T('Video silinsin mi?'),d:T('"{name}" tanıtım videosu kalıcı olarak silinir.',{name:nm}),bad:1}).then(function(y){
+      askFn({t:T('Video silinsin mi?'),d:T(KIND[k].del,{name:nm}),bad:1}).then(function(y){
         if(!y)return;
-        fetch('/api/video/'+encodeURIComponent(id),{method:'DELETE'}).then(function(r){
+        fetch('/api/video/'+encodeURIComponent(id)+(k==='h'?'?k=h':''),{method:'DELETE'}).then(function(r){
           if(!r.ok)throw 0;
-          delete data.videos[id];toast(T('Video silindi'),'ok');refresh(id);
+          delete data[KIND[k].list][id];toast(T('Video silindi'),'ok');refresh(id,k);
         }).catch(function(){toast(T('Video silinemedi'),'err')});
       });
     });
@@ -92,7 +97,7 @@
       if(!row||e.target.type!=='file')return;
       e.stopPropagation();   /* "kaydedilmemiş değişiklik" dinleyicisine gitmesin */
       const f=e.target.files[0];
-      if(f)send(row.dataset.vid,f);
+      if(f)send(row.dataset.vid,row.dataset.kind,f);
     },true);
     window.addEventListener('beforeunload',function(e){if(vidBusy()){e.preventDefault();e.returnValue=''}});
   }

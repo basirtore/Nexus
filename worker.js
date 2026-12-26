@@ -408,29 +408,37 @@ async function apkDl(env,u,p,en){
 
 /* ---- Tanıtım videoları: KV (LINKS). KV'de değer en çok 25 MiB olduğundan video 20 MiB'lik parçalara bölünür.
    'vm:<id>' = {v,size} (uygulama başına ayrı kayıt), 'v:<id>:<v>:<i>' = parça, 'vp:<id>' = yarım kalabilecek son yükleme.
+   Nasıl kullanılır videosu aynı yapıda: 'hm:<id>', 'h:<id>:<v>:<i>', 'hp:<id>' (adres ve API'de ?k=h). İkisi aynı 1 GB'ı paylaşır.
    Herkese açık uygulamanın videosu serbest; diğerleri yalnız yöneticiye ya da davetliye verilen imzalı adresle. */
 const VMAX=95*1048576,VPART=20*1048576,VQUOTA=1e9;
 async function vidGet(env,k){try{const m=JSON.parse(await env.LINKS.get(k)||'null');return m&&m.size>0&&m.v?m:null}catch(e){return null}}
-const vidMeta=(env,id)=>vidGet(env,'vm:'+id);
-async function vidDrop(env,id,m){if(m)await Promise.all(Array.from({length:Math.ceil(m.size/VPART)},(_,i)=>env.LINKS.delete('v:'+id+':'+m.v+':'+i)))}
-async function vidPurge(env,id){
-  await vidDrop(env,id,await vidMeta(env,id));await vidDrop(env,id,await vidGet(env,'vp:'+id));
-  await env.LINKS.delete('vm:'+id);await env.LINKS.delete('vp:'+id);
+const vidMeta=(env,id,k='v')=>vidGet(env,k+'m:'+id);
+const vidKind=u=>u.searchParams.get('k')==='h'?'h':'v';   /* v = tanıtım, h = nasıl kullanılır */
+async function vidDrop(env,id,m,k='v'){if(m)await Promise.all(Array.from({length:Math.ceil(m.size/VPART)},(_,i)=>env.LINKS.delete(k+':'+id+':'+m.v+':'+i)))}
+async function vidPurge(env,id,kinds=['v','h']){   /* uygulama silinince ikisi, panelden silmede tek tür */
+  for(const k of kinds){
+    await vidDrop(env,id,await vidMeta(env,id,k),k);await vidDrop(env,id,await vidGet(env,k+'p:'+id),k);
+    await env.LINKS.delete(k+'m:'+id);await env.LINKS.delete(k+'p:'+id);
+  }
 }
-async function vidAll(env){
-  const ids=(await cfgGet(env)).a.map(e=>e.id),ms=await Promise.all(ids.map(id=>vidMeta(env,id)));
+async function vidAll(env,k='v'){
+  const ids=(await cfgGet(env)).a.map(e=>e.id),ms=await Promise.all(ids.map(id=>vidMeta(env,id,k)));
   return Object.fromEntries(ids.map((id,i)=>[id,ms[i]]).filter(x=>x[1]));
 }
 /* pub = imzasız adres verilecek id'ler; null = hepsi (yönetici) */
 async function withVideo(env,apps,pub){
   return Promise.all(apps.map(async a=>{
-    const m=await vidMeta(env,a.id);
-    return m?{...a,video:'/v/'+a.id+'?v='+m.v+(!pub||pub.includes(a.id)?'':'&t='+await mkTok(env,'v.'+a.id,12*36e5))}:a;
+    const [m,h]=await Promise.all([vidMeta(env,a.id),vidMeta(env,a.id,'h')]);
+    if(!m&&!h)return a;
+    const t=!pub||pub.includes(a.id)?'':'&t='+await mkTok(env,'v.'+a.id,12*36e5),o={...a};
+    if(m)o.video='/v/'+a.id+'?v='+m.v+t;
+    if(h)o.howto='/v/'+a.id+'?k=h&v='+h.v+t;
+    return o;
   }));
 }
 async function video(req,env,u,id,ctx){
   if(!(await okTok(env,'v.'+id,u.searchParams.get('t'))||(await pubIds(env)).includes(id)||await isAdmin(req,env)))return J({e:'yetkisiz'},403);
-  const meta=await vidMeta(env,id);
+  const k=vidKind(u),meta=await vidMeta(env,id,k);
   if(!meta)return J({e:'yok'},404);
   const size=meta.size,h={'content-type':'video/mp4','accept-ranges':'bytes',etag:'"'+meta.v+'"','cache-control':'private, max-age=3600','x-robots-tag':'noindex','referrer-policy':'no-referrer'};
   const m=(req.headers.get('range')||'').match(/^bytes=(\d*)-(\d*)$/);
@@ -442,7 +450,7 @@ async function video(req,env,u,id,ctx){
   }
   h['content-length']=String(e-s+1);
   if(req.method==='HEAD')return new Response(null,{status:st,headers:h});
-  const part=i=>env.LINKS.get('v:'+id+':'+meta.v+':'+i,{type:'arrayBuffer',cacheTtl:3600});
+  const part=i=>env.LINKS.get(k+':'+id+':'+meta.v+':'+i,{type:'arrayBuffer',cacheTtl:3600});
   let i=Math.floor(s/VPART),buf=await part(i);
   if(!buf)return J({e:'yok'},404);
   const {readable,writable}=new FixedLengthStream(e-s+1),w=writable.getWriter();
@@ -461,36 +469,37 @@ async function video(req,env,u,id,ctx){
 /* Yükleme: parçalar PUT ?v&i&size ile gelir, sonuncudan sonra POST ?v&size videoyu yayına alır */
 async function videoApi(req,env,u,p){
   if(p==='/api/video'&&req.method==='GET'){
-    const m=await vidAll(env);
-    return J({videos:m,used:Object.values(m).reduce((n,x)=>n+x.size,0),quota:VQUOTA,max:VMAX,part:VPART});
+    const m=await vidAll(env),h=await vidAll(env,'h');
+    return J({videos:m,howto:h,used:[...Object.values(m),...Object.values(h)].reduce((n,x)=>n+x.size,0),quota:VQUOTA,max:VMAX,part:VPART});
   }
   const id=p.slice(11);
   if(!(await cfgGet(env)).a.some(e=>e.id===id))return J({e:'Uygulama bulunamadı'},404);
-  if(req.method==='DELETE'){await vidPurge(env,id);return J({ok:1})}
-  const q=u.searchParams,v=+q.get('v'),size=+q.get('size'),i=+q.get('i'),n=Math.ceil(size/VPART);
+  if(req.method==='DELETE'){await vidPurge(env,id,[vidKind(u)]);return J({ok:1})}
+  const k=vidKind(u),q=u.searchParams,v=+q.get('v'),size=+q.get('size'),i=+q.get('i'),n=Math.ceil(size/VPART);
   if(!Number.isSafeInteger(v)||v<1||!Number.isSafeInteger(size)||size<1)return J({e:'Video yüklenemedi'},400);
   if(size>VMAX)return J({e:'Dosya 95 MB sınırını aşıyor'},413);
   if(req.method==='PUT'){
     if(!Number.isInteger(i)||i<0||i>=n)return J({e:'Video yüklenemedi'},400);
     if(i===0){
-      const all=await vidAll(env);
-      if(Object.entries(all).reduce((t,[k,x])=>t+(k===id?0:x.size),size)>VQUOTA)return J({e:'1 GB alan doluyor, önce video sil'},413);
+      let sum=size;
+      for(const kk of ['v','h'])for(const [aid,x] of Object.entries(await vidAll(env,kk)))if(aid!==id||kk!==k)sum+=x.size;
+      if(sum>VQUOTA)return J({e:'1 GB alan doluyor, önce video sil'},413);
     }
     const b=await req.arrayBuffer();
     if(b.byteLength!==Math.min(VPART,size-i*VPART))return J({e:'Video yüklenemedi'},400);
     if(i===0){
       if(new TextDecoder().decode(b.slice(4,8))!=='ftyp')return J({e:'Yalnız MP4 yüklenebilir'},415);
-      await vidDrop(env,id,await vidGet(env,'vp:'+id));   /* önceki yarım yüklemenin parçaları */
-      await env.LINKS.put('vp:'+id,JSON.stringify({v,size}));
+      await vidDrop(env,id,await vidGet(env,k+'p:'+id),k);   /* önceki yarım yüklemenin parçaları */
+      await env.LINKS.put(k+'p:'+id,JSON.stringify({v,size}));
     }
-    await env.LINKS.put('v:'+id+':'+v+':'+i,b);
+    await env.LINKS.put(k+':'+id+':'+v+':'+i,b);
     return J({ok:1});
   }
   if(req.method==='POST'){
-    const old=await vidMeta(env,id);
-    await env.LINKS.put('vm:'+id,JSON.stringify({v,size}));
-    await env.LINKS.delete('vp:'+id);
-    if(old&&old.v!==v)await vidDrop(env,id,old);
+    const old=await vidMeta(env,id,k);
+    await env.LINKS.put(k+'m:'+id,JSON.stringify({v,size}));
+    await env.LINKS.delete(k+'p:'+id);
+    if(old&&old.v!==v)await vidDrop(env,id,old,k);
     return J({ok:1});
   }
   return J({e:'yok'},404);

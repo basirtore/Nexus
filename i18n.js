@@ -109,6 +109,8 @@
     '{n} yeni Worker var.':'{n} new {n|Worker|Workers}.','Kaydediliyor…':'Saving…','Kaydedilemedi':'Could not save',
     'Kaydet':'Save',
     'Tanıtım':'Intro','{name} tanıtım videosu':'{name} intro video','Video açılamadı':'Could not play the video',
+    'Nasıl kullanılır?':'How to use','Nasıl kullanılır videosu':'How-to video','{name} nasıl kullanılır videosu':'{name} how-to video',
+    '"{name}" nasıl kullanılır videosu kalıcı olarak silinir.':'The how-to video of "{name}" will be permanently deleted.',
     'Tanıtım videosu':'Intro video','Video yükle':'Upload video','Değiştir':'Replace','Sil':'Delete','Video yüklendi':'Video uploaded','Video silindi':'Video deleted',
     'Video alanı: {u} / 1 GB':'Video storage: {u} / 1 GB','Video yükleniyor, bitince kaydet':'A video is uploading, save when it finishes',
     'Video silinsin mi?':'Delete the video?','"{name}" tanıtım videosu kalıcı olarak silinir.':'The intro video of "{name}" will be permanently deleted.',

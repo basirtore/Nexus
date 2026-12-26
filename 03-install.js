@@ -83,6 +83,7 @@ function openMenu(id){
     +'<div class="sh-ac">'
     +  '<a class="btn btn-pri sh-go" href="'+esc(a.url)+'" target="_blank" rel="noopener" data-act="menugo">'+T('Siteyi aç')+'</a>'
     +  (a.sec==='arch'?'':'<button class="btn btn-sec sh-apk" type="button" data-act="install" data-id="'+esc(a.id)+'">'+T('Nasıl indirilir?')+'</button>')
+    +  (a.howto?'<button class="btn btn-sec sh-apk" type="button" data-act="video" data-howto data-src="'+esc(a.howto)+'" data-name="'+esc(a.name)+'">'+T('Nasıl kullanılır?')+'</button>':'')
     +'</div>';
   sheetShow();
 }
