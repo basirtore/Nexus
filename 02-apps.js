@@ -48,7 +48,7 @@ function appCard(a){
   +  '<div class="app-ac'+(a.video&&a.howto?' two':'')+'">'
   +    (a.video?'<button class="vid-btn" type="button" data-act="video" data-src="'+esc(a.video)+'" data-name="'+esc(a.name)+'">'+svg('<path d="M8 5.5v13l10.5-6.5z"/>',13)+T('Tanıtım')+'</button>':'')
   +    (a.howto?'<button class="vid-btn" type="button" data-act="video" data-howto data-src="'+esc(a.howto)+'" data-name="'+esc(a.name)+'">'+svg('<path d="M8 5.5v13l10.5-6.5z"/>',13)+T('Nasıl kullanılır?')+'</button>':'')
-  +    '<button class="app-cta" type="button" data-act="menu" data-id="'+esc(a.id)+'">'+T('Aç')+'</button>'
+  +    '<button class="app-cta" type="button" data-act="menu" data-id="'+esc(a.id)+'">'+T(a.repo?'GitHub\'da aç':'Aç')+'</button>'
   +  '</div>'
   +'</article>';
 }

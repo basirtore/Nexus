@@ -147,6 +147,7 @@ const toApp=(e,sub,secs)=>({id:e.id,sec:secId(secs,e.sec),name:e.name||e.w,
   url:'https://'+e.w+'.'+sub+'.workers.dev/',icon:e.icon||'icons/icon-192.png',desc:e.desc||'',
   ...(e.badge?{badge:e.badge}:{}),...(e.loc?{}:{iconLocal:'icons/icon-192.png'})});
 /* Nexus'ta görünmesi işaretli uygulamalar (adresli); alt alan adı yoksa hata */
+const SELF='nexus',REPO='https://github.com/basirtore/Nexus';
 async function appList(env){
   const cfg=await cfgGet(env);
   const list=cfg.a.filter(e=>e&&e.show&&NM.test(e.w||''));
@@ -154,7 +155,8 @@ async function appList(env){
   const sub=await getSub(env);
   if(!sub)throw new Error('sub');
   const secs=secsOf(cfg);
-  return list.map(e=>toApp(e,sub,secs));
+  /* Nexus'un kendi kartı (Worker adı wrangler.jsonc ile aynı) siteyi değil GitHub reposunu açar */
+  return list.map(e=>e.w===SELF?{...toApp(e,sub,secs),repo:REPO}:toApp(e,sub,secs));
 }
 const appFull=appList;
 /* Herkese açık liste: KV 'pub' = [id,...]; panelde işaretlenir (POST /api/public) */

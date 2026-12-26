@@ -60,7 +60,11 @@
     if(!t)return;
     const act=t.dataset.act;
     if(act==='install'){vib(12);openSheet(t.dataset.id)}
-    else if(act==='menu'){vib(12);openMenu(t.dataset.id)}
+    else if(act==='menu'){
+      vib(12);
+      const a=APPS.find(function(x){return x.id===t.dataset.id});
+      if(a&&a.repo)window.open(a.repo,'_blank','noopener');else openMenu(t.dataset.id);
+    }
     else if(act==='menugo'){vib(12);setTimeout(closeSheet,0)}   /* bağlantı açıldıktan sonra menü kapanır */
     else if(act==='go'){vib(12)}   /* bağlantı kendiliğinden açılır */
     else if(act==='nxinst'){nxShow()}

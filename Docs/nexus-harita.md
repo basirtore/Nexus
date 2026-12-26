@@ -7,6 +7,7 @@ Kullanıcı Türkçe yazar, telefondan okur, dosyaları telefondan GitHub'a yük
 
 ## 0. Açık işler
 
+- **Nexus kartı istisnası (2026-12-26, v1.0.47):** Worker adı `nexus` olan kart `repo` alanı alır (`worker.js` `SELF`/`REPO`); düğme **GitHub'da aç**, karta dokununca menü açılmadan repo açılır.
 - **Nasıl kullanılır videosu (2026-12-26, v1.0.44):** tanıtım videosuyla aynı kod; KV `hm:<id>`, `h:<id>:<v>:<i>`, `hp:<id>`, adres ve API'de `?k=h`; uygulama alanı `howto`. Düğme kartta (`appCard`) ve `openMenu` içinde; iki video da varsa Aç alt satıra iner (v1.0.45). Panel satırında İzle var. Gerçek Cloudflare'de ve iPhone'da denenmedi.
 - **Kompakt kartlar (2026-12-24):** kartta yalnız **Tanıtım** + **Aç**; kategori etiketi yok (özel rozet adın yanında). Aç ve karta dokunma aynı menüyü açar (`03-install.js` `openMenu`: Siteyi aç / Nasıl indirilir?). Panel, davet, giriş ve açılır pencere boyutları küçültüldü; renkler ve dalga desenleri aynı. Tarayıcıda 320/393/1100px'te denendi; gerçek telefonda denenmedi.
 - **Tanıtım videoları (2026-12-24, v1.0.40):** KV `LINKS`: `vm:<id>` = `{v,size}`, parçalar `v:<id>:<v>:<i>` (20 MiB), `vp:<id>` yarım yükleme. R2 kullanılmıyor (kart istiyor). `worker.js` `video()` (`/v/<id>`, Range) + `videoApi()` (`/api/video`). İstemci: `video.js`, `panel/video.js`. Ücretsiz sınır 1 GB. Sahte KV + Playwright ile denendi; gerçek Cloudflare'de ve iPhone'da denenmedi.
